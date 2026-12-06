@@ -106,7 +106,7 @@ gee NTUC.
 
 <h2>Libraries and sources</h2>
 <ul>
-  <li><a href="https://github.com/fxsjy/jieba">jieba</a>: splits Chinese text into words</li>
+  <li><a href="https://github.com/fxsjy/jieba">jieba</a>: splits Chinese text into words (this page uses jieba’s dictionary and its way of splitting, rewritten in <code>translator.js</code>)</li>
   <li><a href="https://github.com/mozillazg/python-pinyin">pypinyin</a>: Mandarin readings (pinyin) for Chinese characters</li>
   <li><a href="https://github.com/yichen0831/opencc-python">OpenCC</a> (opencc-python-reimplemented): converts traditional characters to simplified</li>
   <li><a href="https://github.com/prosegrinder/python-cmudict">CMU Pronouncing Dictionary</a> (cmudict): how English words are pronounced</li>
@@ -114,36 +114,23 @@ gee NTUC.
   <li><a href="https://www.mdbg.net/chinese/dictionary?page=cc-cedict">CC-CEDICT</a> (pycccedict): English glosses for Chinese words</li>
   <li><a href="https://wordnet.princeton.edu/">WordNet</a>, through <a href="https://www.nltk.org/">NLTK</a>: how close two English meanings are</li>
   <li><a href="https://github.com/rspeer/wordfreq">wordfreq</a>: which Chinese and English words are common</li>
-  <li><a href="https://numpy.org/">NumPy</a> and <a href="https://scipy.org/">SciPy</a>: the scoring maths and the assignment step</li>
+  <li><a href="https://numpy.org/">NumPy</a> and <a href="https://scipy.org/">SciPy</a>: the scoring maths and building the tables</li>
   <li><a href="https://github.com/snguyenthanh/better_profanity">better_profanity</a>: keeps rude English words out of the output</li>
 </ul>
 
 <!-- ===================== 8. Files ===================== -->
 <h2>Files</h2>
-<p>To build it yourself:</p>
+<p>This site is a single page, a script and four tables. Everything runs in your browser.</p>
 <table border="1" cellpadding="4">
   <tr><th>File</th><th>What it does</th></tr>
-  <tr><td><code>requirements.txt</code></td><td>The Python packages to install</td></tr>
-  <tr><td><code>match_panphon.py</code></td><td>Turns pinyin and English into IPA, and holds the sound-scoring function</td></tr>
-  <tr><td><code>build_char_table.py</code></td><td>Builds <code>char_table.csv</code>: the best English word for each of 6,018 characters</td></tr>
-  <tr><td><code>build_word_table.py</code></td><td>Builds <code>word_table.csv</code>: the best English word for each of 15,000 two-character words</td></tr>
-  <tr><td><code>build_sound_fallback.py</code></td><td>Builds <code>sound_fallback.csv</code>: an English word for every Mandarin syllable, used as a last resort</td></tr>
-  <tr><td><code>lookup.py</code></td><td>The translator: reads the three tables and turns a Chinese sentence into English</td></tr>
-  <tr><td><code>serve.py</code></td><td>A small web server for these pages, with <code>/api/translate</code> and <code>/api/explain</code></td></tr>
+  <tr><td><code>index.html</code></td><td>This page</td></tr>
+  <tr><td><code>translator.js</code></td><td>The translator: splits the Chinese into words, looks each one up, and puts the English back together</td></tr>
+  <tr><td><code>data/words.json</code></td><td>The best English for each of 15,000 two-character words</td></tr>
+  <tr><td><code>data/chars.json</code></td><td>The best English for each character, or for its syllable when the character has no match of its own</td></tr>
+  <tr><td><code>data/t2s.json</code></td><td>Traditional characters and their simplified forms</td></tr>
+  <tr><td><code>data/seg.json</code></td><td>jieba’s word list and how often each word is used, for splitting sentences</td></tr>
 </table>
-<pre>
-python -m venv env
-env/bin/pip install -r requirements.txt
-env/bin/python -m nltk.downloader wordnet
-
-env/bin/python build_char_table.py
-env/bin/python build_word_table.py
-env/bin/python build_sound_fallback.py
-
-env/bin/python lookup.py 吃饭了没有
-env/bin/python serve.py
-</pre>
-<p>Then open <code>http://localhost:8771/engine.html</code>.</p>
+<p>The tables were made ahead of time in Python, by scoring every Chinese word and character against thousands of English words (see <i>Pipeline</i> and <i>Scoring</i> above). That Python code isn’t part of this repository.</p>
 
 <script src="translator.js"></script>
 <script>
