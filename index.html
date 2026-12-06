@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What my Grandma Told me</title>
+
+<style>
+  /* 300px side margins on wide screens; on smaller ones they shrink (down to 20px)
+     so the text column stays about 840px wide, or the full width if the window is narrower */
+  body { margin: 8px clamp(20px, calc((100vw - 840px) / 2), 300px); text-align: justify; }
+  h1, h2, h3 { text-align: left; }
+
+  .ipa { font-family: "Lucida Grande", "Arial Unicode MS", "Segoe UI", "DejaVu Sans", sans-serif; }
+</style>
+</head>
+<body>
+
+
+<h1 style="margin-top: 10rem;">What my Grandma Told me</h1>
+
+<hr>
+
+
+<h2>Prologue</h2>
+
+  <p>There was a period of time when my family moved back into my grandma’s home. We lived with her for three years.</p>
+  <p>This wasn’t an odd decision to me. Whenever my parents could not look after me or my sister, my grandma was the person who always looked after us. Prior to the move, my family would always drive to her house for dinner, staying until the sun set to watch whichever translated Korean soap drama was on air at the time. This happened every weekday after school. Moving in with my grandma inevitably meant that I would spend a majority of my time with her. The holidays were periods I dreaded the most. I reckon it was adolescent rebellion, but I recall being irritable at her presence many times.</p>
+  <p>My grandma does not know english. She didn’t enjoy school and told her father she didn’t wish to continue. So she communicates best in Chinese and Cantonese.</p>
+  <p>And I don’t know much Chinese. My parents spoke to me in english, and spoke to each other in cantonese. ( In an odd way, I feel more confident in cantonese, but I’m still bad at it. ) So I couldn't comfortably speak to my grandma, knowing that I couldn’t fully express myself, nor could I truly understand my grandma.</p>
+  <p>Now that we have moved out, and I am years older, my Chinese is still all faulty as ever. Perhaps worse. My grandma has aged, is what I realised. She doesn’t walk as fast as she used to along the aisle of NTUC, and she stays at home more than she used to.</p>
+  <p>Time passes, and I don’t see my grandma as much as I used to. I will speak to her in my Chinese that is off pitch and immature-sounding and she will tell me in Chinese, or sometimes in Cantonese things that I cannot fully, completely understand, and the thing I always take with me is a sentiment that i believe is translated through what i hear, interpreted with (complete) assumption.</p>
+
+<br>
+<h2>What this is</h2>
+<p>
+  This is a translator I built, to turn the chinese I hear into something that I could understand phonetically. I read somewhere that the sound of the chinese language naturally conveys the meaning of the words spoken; perhaps, by hearing what she says through the borrowed language of my own, I can understand her.
+</p>
+<p>Inspired by the practice of 空耳 (kōng ěr), </p>
+<p>It’s written in Python. The lookup tables it builds are loaded into this page, so the translator runs in your browser.</p>
+<ul>
+  <li>15,000 two-character words, 6,018 single characters and 410 syllables, each with a sound-alike English word</li>
+  <li>sound is compared using the International Phonetic Alphabet (IPA) and the features of each sound</li>
+</ul>
+
+<h2>The System</h2>
+<p>Type some Chinese and press <b>Run</b> (or Enter).</p>
+<form id="tryForm">
+  <p>
+    <label for="input">Chinese:</label><br>
+    <textarea id="input" lang="zh" rows="2" cols="40">吃饭了没有？</textarea><br>
+    <button type="submit" id="run">Run</button>
+  </p>
+</form>
+<p>Output: <output id="output" for="input"><b></b></output></p>
+
+<h2>Technical Repository</h2>
+
+<h3>Pipeline</h3>
+<ol>
+  <li><b>Segment.</b> Chinese has no spaces, so the sentence is first split into words with jieba.<br>
+      <code lang="zh">吃饭了没有 → 吃饭 / 了 / 没有</code></li>
+  <li><b>Read.</b> Each word gets its standard Mandarin reading with pypinyin. Tones are dropped.<br>
+      <code>chi fan / le / mei you</code></li>
+  <li><b>Transcribe.</b> Pinyin is converted to IPA. English words are converted to IPA through the CMU Pronouncing Dictionary.<br>
+      <code class="ipa">ʈ͡ʂʰ ɻ̩ · f a n / l ɤ / m e i · j o u</code></li>
+  <li><b>Compare.</b> Each sound is broken down into articulatory features with panphon, and every Chinese word is scored against the English words. This is done once, and the best matches are saved into three lookup tables.<br>
+      <code class="ipa">f a n  vs  f æ n (fan) → 0.97</code></li>
+  <li><b>Split or Keep.</b> A two-character word can be matched whole, or one character at a time. The best match wins.<br>
+      <code lang="zh">没有 whole → melee (0.77);  没 + 有 → may you (0.89) ✓</code></li>
+</ol>
+
+<h3>Scoring</h3>
+<p>The sound score is an edit distance, the number of changes needed to turn one word into another, counted in sounds rather than letters, with partial credit for sounds that are nearly the same:</p>
+<pre>
+substitute(a, b) = min(1, 3 × share of features where a and b differ)
+insert / delete  = 0.8
+first sound      = counts double
+
+sound score      = 1 − distance / (longer length + 1)
+</pre>
+<p>On top of the sound score:</p>
+<ul>
+  <li><b>+0.10 × meaning</b>, a small bonus when the English word happens to mean the same thing (WordNet). It rarely matters: 72 of the 15,000 words match in meaning too, like <span lang="zh">妈妈</span> → mama.</li>
+  <li><b>−0.10 stress</b>, when an unstressed Chinese syllable lines up with a stressed English one.</li>
+  <li><b>−0.08 rare word</b>, so the output stays in English words people recognise.</li>
+</ul>
+
+
+<h2>Somethings my Grandma has said to me</h2>
+<p>Here is a list of things my grandma has said to me, recorded (to the best of my memory) and translated</p>
+
+<pre>
+出去见朋友，不要整天在家
+chew gee join ping woe, boo you chick twin sigh chew.
+
+摘豆芽
+choice tow youth.
+
+去 NTUC
+gee NTUC.
+
+</pre>
+
+
+
+<h2>Libraries and sources</h2>
+<ul>
+  <li><a href="https://github.com/fxsjy/jieba">jieba</a>: splits Chinese text into words</li>
+  <li><a href="https://github.com/mozillazg/python-pinyin">pypinyin</a>: Mandarin readings (pinyin) for Chinese characters</li>
+  <li><a href="https://github.com/yichen0831/opencc-python">OpenCC</a> (opencc-python-reimplemented): converts traditional characters to simplified</li>
+  <li><a href="https://github.com/prosegrinder/python-cmudict">CMU Pronouncing Dictionary</a> (cmudict): how English words are pronounced</li>
+  <li><a href="https://github.com/dmort27/panphon">panphon</a>: breaks IPA sounds into articulatory features</li>
+  <li><a href="https://www.mdbg.net/chinese/dictionary?page=cc-cedict">CC-CEDICT</a> (pycccedict): English glosses for Chinese words</li>
+  <li><a href="https://wordnet.princeton.edu/">WordNet</a>, through <a href="https://www.nltk.org/">NLTK</a>: how close two English meanings are</li>
+  <li><a href="https://github.com/rspeer/wordfreq">wordfreq</a>: which Chinese and English words are common</li>
+  <li><a href="https://numpy.org/">NumPy</a> and <a href="https://scipy.org/">SciPy</a>: the scoring maths and the assignment step</li>
+  <li><a href="https://github.com/snguyenthanh/better_profanity">better_profanity</a>: keeps rude English words out of the output</li>
+</ul>
+
+<!-- ===================== 8. Files ===================== -->
+<h2>Files</h2>
+<p>To build it yourself:</p>
+<table border="1" cellpadding="4">
+  <tr><th>File</th><th>What it does</th></tr>
+  <tr><td><code>requirements.txt</code></td><td>The Python packages to install</td></tr>
+  <tr><td><code>match_panphon.py</code></td><td>Turns pinyin and English into IPA, and holds the sound-scoring function</td></tr>
+  <tr><td><code>build_char_table.py</code></td><td>Builds <code>char_table.csv</code>: the best English word for each of 6,018 characters</td></tr>
+  <tr><td><code>build_word_table.py</code></td><td>Builds <code>word_table.csv</code>: the best English word for each of 15,000 two-character words</td></tr>
+  <tr><td><code>build_sound_fallback.py</code></td><td>Builds <code>sound_fallback.csv</code>: an English word for every Mandarin syllable, used as a last resort</td></tr>
+  <tr><td><code>lookup.py</code></td><td>The translator: reads the three tables and turns a Chinese sentence into English</td></tr>
+  <tr><td><code>serve.py</code></td><td>A small web server for these pages, with <code>/api/translate</code> and <code>/api/explain</code></td></tr>
+</table>
+<pre>
+python -m venv env
+env/bin/pip install -r requirements.txt
+env/bin/python -m nltk.downloader wordnet
+
+env/bin/python build_char_table.py
+env/bin/python build_word_table.py
+env/bin/python build_sound_fallback.py
+
+env/bin/python lookup.py 吃饭了没有
+env/bin/python serve.py
+</pre>
+<p>Then open <code>http://localhost:8771/engine.html</code>.</p>
+
+<script src="translator.js"></script>
+<script>
+  const input = document.getElementById("input");
+  const output = document.querySelector("#output b");
+  const runBtn = document.getElementById("run");
+  const ready = SoundAlike.loadTranslator("data/");
+
+  async function run() {
+    const text = input.value;
+    if (!text.trim()) { output.textContent = ""; return; }
+    output.textContent = "listening…";
+    try {
+      const translator = await ready;
+      output.textContent = translator.toEnglish(text);
+    } catch {
+      output.textContent = "(the translator’s tables didn’t load: open this page from a web server, not as a file)";
+    }
+  }
+
+  document.getElementById("tryForm").addEventListener("submit", e => { e.preventDefault(); run(); });
+  input.addEventListener("keydown", e => {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); run(); }
+  });
+  run();
+</script>
+</body>
+</html>
